@@ -1,0 +1,156 @@
+openapi: 3.0.0
+info:
+  title: WatchTogether API
+  version: 1.0.0
+  description: API para autenticação, salas e busca de disponibilidade em streamings.
+servers:
+  - url: http://localhost:3000/api
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+  /auth/register:
+    post:
+      summary: Cria usuário
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                password:
+                  type: string
+              required: [name, email, password]
+      responses:
+        '201':
+          description: Usuário criado
+  /auth/login:
+    post:
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+              required: [email, password]
+      responses:
+        '200':
+          description: Token JWT
+  /rooms:
+    post:
+      summary: Cria sala
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                streamingId:
+                  type: string
+                provider:
+                  type: string
+                visibility:
+                  type: string
+                  enum: [private, public]
+              required: [title, streamingId, provider]
+      responses:
+        '201':
+          description: Sala criada
+  /rooms/join:
+    post:
+      summary: Entrar em sala por código
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                inviteCode:
+                  type: string
+              required: [inviteCode]
+      responses:
+        '200':
+          description: Sala retornada após entrada
+  /rooms/me:
+    get:
+      summary: Lista salas do usuário logado
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista de salas
+  /streaming/search:
+    get:
+      summary: Busca catálogo de filmes e séries por provider e filtra por título (opcional)
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: provider
+          required: true
+          schema:
+            type: string
+            example: netflix
+        - in: query
+          name: title
+          required: false
+          schema:
+            type: string
+        - in: query
+          name: country
+          required: false
+          schema:
+            type: string
+            default: BR
+      responses:
+        '200':
+          description: Lista de streamings por conteúdo
+  /streaming/deeplink:
+    get:
+      summary: Gera deeplink para abrir o conteúdo no streaming oficial
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: provider
+          required: true
+          schema:
+            type: string
+            example: netflix
+        - in: query
+          name: title
+          required: true
+          schema:
+            type: string
+            example: Dark
+      responses:
+        '200':
+          description: URLs para abrir no web/app do provider
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
